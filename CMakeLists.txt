@@ -1,0 +1,71 @@
+cmake_minimum_required(VERSION 3.16)
+project(ApprenticeF1 C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+# 1. FreeRTOS POSIX port + SimPort lockstep
+add_library(freertos_posix STATIC
+    Sim/freertos_posix/croutine.c
+    Sim/freertos_posix/event_groups.c
+    Sim/freertos_posix/heap_3.c
+    Sim/freertos_posix/list.c
+    Sim/freertos_posix/port.c
+    Sim/freertos_posix/queue.c
+    Sim/freertos_posix/sim_idle_hook.c
+    Sim/freertos_posix/stream_buffer.c
+    Sim/freertos_posix/tasks.c
+    Sim/freertos_posix/timers.c
+    Sim/freertos_posix/utils/wait_for_event.c
+)
+target_include_directories(freertos_posix PUBLIC
+    Sim/freertos_posix
+    Sim/freertos_posix/include
+    Sim/freertos_posix/cmsis
+    Sim/freertos_posix/utils
+    App/Inc
+)
+target_link_libraries(freertos_posix PUBLIC pthread)
+target_compile_definitions(freertos_posix PUBLIC
+    USE_SIL_MOCK
+    _POSIX_C_SOURCE=200809L
+    "traceISR_EXIT_TO_SCHEDULER()="
+    "traceISR_EXIT()="
+)
+
+# simulator  protocol
+add_library(sim_proto STATIC
+    Sim/sim_proto.c
+)
+target_include_directories(sim_proto PUBLIC Sim)
+target_compile_options(sim_proto PRIVATE -Wall -Wextra -Wshadow)
+target_link_libraries(sim_proto PUBLIC m)
+target_compile_definitions(sim_proto PRIVATE _POSIX_C_SOURCE=200809L)
+
+# Mocks
+add_library(sim_mocks STATIC
+    Sim/Mocks/mock_cmsis.c
+    Sim/Mocks/mock_hal.c
+    Sim/Mocks/mock_gpio.c
+)
+target_include_directories(sim_mocks PUBLIC Sim/Mocks)
+target_link_libraries(sim_mocks PUBLIC freertos_posix)
+target_compile_options(sim_mocks PRIVATE -Wall -Wextra -g -O0)
+
+# Apprentice application
+add_library(app STATIC
+    App/Src/app_main.c
+)
+target_include_directories(app PUBLIC App/Inc)
+target_link_libraries(app PUBLIC freertos_posix sim_mocks)
+target_compile_options(app PRIVATE -Wall -Wextra -g -O0)
+
+# Simulator executable
+add_executable(sim_app
+    Sim/sim_main.c
+    Sim/sim_bridge.c
+)
+target_include_directories(sim_app PRIVATE Sim Sim/Mocks App/Inc)
+target_link_libraries(sim_app PRIVATE app sim_proto sim_mocks freertos_posix pthread m)
+target_compile_options(sim_app PRIVATE -Wall -Wextra -g -O0)

@@ -187,12 +187,6 @@ __STATIC_INLINE void SVC_Setup (void) {
 #define uxSemaphoreGetCountFromISR( xSemaphore ) uxQueueMessagesWaitingFromISR( ( QueueHandle_t ) ( xSemaphore ) )
 #endif
 
-/* Get OS Tick count value */
-static uint32_t OS_Tick_GetCount (void);
-/* Get OS Tick overflow status */
-static uint32_t OS_Tick_GetOverflow (void);
-/* Get OS Tick interval */
-static uint32_t OS_Tick_GetInterval (void);
 /*---------------------------------------------------------------------------*/
 
 osStatus_t osKernelInitialize (void) {
@@ -396,43 +390,8 @@ uint32_t osKernelGetTickFreq (void) {
   return (configTICK_RATE_HZ);
 }
 
-/* Get OS Tick count value */
-static uint32_t OS_Tick_GetCount (void) {
-  uint32_t load = SysTick->LOAD;
-  return  (load - SysTick->VAL);
-}
-
-/* Get OS Tick overflow status */
-static uint32_t OS_Tick_GetOverflow (void) {
-  return ((SysTick->CTRL >> 16) & 1U);
-}
-
-/* Get OS Tick interval */
-static uint32_t OS_Tick_GetInterval (void) {
-  return (SysTick->LOAD + 1U);
-}
-
-uint32_t osKernelGetSysTimerCount (void) {
-  uint32_t irqmask = IS_IRQ_MASKED();
-  TickType_t ticks;
-  uint32_t val;
-
-  __disable_irq();
-
-  ticks = xTaskGetTickCount();
-  val   = OS_Tick_GetCount();
-
-  if (OS_Tick_GetOverflow() != 0U) {
-    val = OS_Tick_GetCount();
-    ticks++;
-  }
-  val += ticks * OS_Tick_GetInterval();
-
-  if (irqmask == 0U) {
-    __enable_irq();
-  }
-
-  return (val);
+uint32_t osKernelGetSysTimerCount(void) {
+    return (uint32_t)(((uint64_t)osKernelGetTickCount() * osKernelGetSysTimerFreq()) / osKernelGetTickFreq());
 }
 
 uint32_t osKernelGetSysTimerFreq (void) {
@@ -2481,7 +2440,7 @@ __WEAK void vApplicationGetTimerTaskMemory (StaticTask_t **ppxTimerTaskTCBBuffer
 }
 #endif
 
-uint32_t SystemCoreClock = 168000000U;
+uint32_t SystemCoreClock = 72000000U;
 
 void xPortSysTickHandler(void) {
     // No-op

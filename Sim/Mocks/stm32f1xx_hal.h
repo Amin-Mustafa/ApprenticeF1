@@ -5,6 +5,21 @@
 #include <stdint.h>
 
 typedef enum {
+    NonMaskableInt_IRQn   = -14,
+    MemoryManagement_IRQn = -12,
+    BusFault_IRQn         = -11,
+    UsageFault_IRQn       = -10,
+    SVCall_IRQ_NBR        = -5,
+    PendSV_IRQn           = -2,
+    SysTick_IRQn          = -1
+} IRQn_Type;
+
+static inline void NVIC_SetPriority(IRQn_Type IRQn, uint32_t priority) {
+    (void)IRQn;
+    (void)priority;
+}
+
+typedef enum {
     HAL_OK      = 0x00U,
     HAL_ERROR   = 0x01U,
     HAL_BUSY    = 0x02U,
@@ -70,5 +85,22 @@ extern UART_TypeDef mock_uart_ports[3];
 #define TIM_CHANNEL_4  0x0000000CU
 
 uint32_t HAL_GetTick(void);
+
+static inline uint32_t __get_IPSR(void) {
+    return 0U; // Always indicate thread mode in simulation
+}
+
+static inline uint32_t __get_PRIMASK(void) {
+    return 0U;
+}
+
+static inline void __disable_irq(void) {
+    // do nothing
+}
+
+static inline void __enable_irq(void) {
+    // do nothing
+}
+
 
 #endif /* STM32F1XX_HAL_H */
