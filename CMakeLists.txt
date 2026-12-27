@@ -53,21 +53,43 @@ target_include_directories(sim_mocks PUBLIC Sim/Mocks)
 target_link_libraries(sim_mocks PUBLIC freertos_posix)
 target_compile_options(sim_mocks PRIVATE -Wall -Wextra -g -O0)
 
+# pure C modules
+add_library(app_core STATIC
+    App/Src/profiler.c
+)
+target_include_directories(app_core PUBLIC App/Inc)
+target_link_libraries(app_core PUBLIC m)
+target_compile_options(app_core PRIVATE -Wall -Wextra -Wshadow -g -O0)
+
 # Apprentice application
 add_library(app STATIC
     App/Src/app_main.c
 )
 target_include_directories(app PUBLIC App/Inc)
-target_link_libraries(app PUBLIC freertos_posix sim_mocks)
+target_link_libraries(app PUBLIC app_core freertos_posix sim_mocks)
 target_compile_options(app PRIVATE -Wall -Wextra -g -O0)
+
+# driver stubs
+add_library(sim_stubs STATIC
+    Sim/Stubs/sim_gpio_ext.c
+    Sim/Stubs/sim_servo.c
+)
+target_include_directories(sim_stubs PUBLIC Sim/Stubs)
+target_include_directories(sim_stubs PRIVATE App/Inc Sim Sim/Mocks)
+target_link_libraries(sim_stubs PUBLIC sim_mocks sim_proto freertos_posix)
+target_compile_options(sim_stubs PRIVATE -Wall -Wextra -g -O0)
+
+# Active plant wiring (swap this single line for future scenes/tasks)
+set(SIM_PLANT_SRC Sim/Plants/plant_arm.c CACHE FILEPATH "Selected sim plant source")
 
 # Simulator executable
 add_executable(sim_app
     Sim/sim_main.c
     Sim/sim_bridge.c
+    ${SIM_PLANT_SRC}
 )
-target_include_directories(sim_app PRIVATE Sim Sim/Mocks App/Inc)
-target_link_libraries(sim_app PRIVATE app sim_proto sim_mocks freertos_posix pthread m)
+target_include_directories(sim_app PRIVATE Sim Sim/Mocks Sim/Stubs App/Inc)
+target_link_libraries(sim_app PRIVATE app sim_stubs sim_proto sim_mocks freertos_posix pthread m)
 target_compile_options(sim_app PRIVATE -Wall -Wextra -g -O0)
 
 # Host unit tests (ASan + UBSan enabled by default)

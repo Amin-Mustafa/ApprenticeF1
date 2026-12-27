@@ -5,8 +5,9 @@
       "name": "Linux (sim)",
       "includePath": [
         "${workspaceFolder}/App/Inc",
-        "${workspaceFolder}/Sim/",
+        "${workspaceFolder}/Sim",
         "${workspaceFolder}/Sim/Mocks",
+        "${workspaceFolder}/Sim/Stubs",
         "${workspaceFolder}/Sim/freertos_posix",
         "${workspaceFolder}/Sim/freertos_posix/include",
         "${workspaceFolder}/Sim/freertos_posix/cmsis",

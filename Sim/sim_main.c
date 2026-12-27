@@ -1,6 +1,6 @@
 #include "app_main.h"
-#include "mock_gpio.h"
 #include "sim_bridge.h"
+#include "sim_plant.h"
 #include "sim_port.h"
 #include "cmsis_os2.h"
 
@@ -18,26 +18,23 @@ static const osThreadAttr_t s_boot_attr = {
 
 static void on_step_in(const SimProto_StepIn_t* in, void* ctx) {
     (void)ctx;
-    if (in && in->has_in_mask) {
-        MockGPIO_ApplyInputMask(in->in_mask);
-    }
+    Plant_OnStepIn(in);
 }
 
 static void on_step_out(SimProto_StepOut_t* out, void* ctx) {
     (void)ctx;
-    if (!out) return;
-    out->has_out_mask = true;
-    out->out_mask     = MockGPIO_ReadOutputMask();
+    Plant_OnStepOut(out);
 }
 
 static void on_reset(void* ctx) {
     (void)ctx;
+    Plant_Reset();
 }
 
 static void BootTask(void* arg) {
     (void)arg;
 
-    MockGPIO_Reset();
+    Plant_Init();
     App_Init();
 
     const SimBridge_Config_t cfg = {
