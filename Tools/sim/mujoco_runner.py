@@ -132,21 +132,34 @@ def parse_ack(line: str) -> tuple[int, int, list[tuple[int, str, float, float]]]
 
 
 class LineSocket:
-    def __init__(self, host: str, port: int, timeout: float = 5.0):
-        self.sock = socket.create_connection((host, port), timeout=timeout)
+    def __init__(self, host: str, port: int, timeout: float = 5.0, wait_forever: bool = False):
+        poll_s = 2.0 if wait_forever else timeout
+        self.wait_forever = wait_forever
+        self.sock = socket.create_connection((host, port), timeout=poll_s)
         self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-        self.sock.settimeout(timeout)
+        self.sock.settimeout(poll_s)
         self.buf = bytearray()
 
     def request(self, line: str) -> str:
         self.sock.sendall((line + "\n").encode("ascii"))
+        warned = False
         while True:
             nl = self.buf.find(b"\n")
             if nl >= 0:
                 reply = bytes(self.buf[:nl]).decode("ascii", errors="replace").strip()
                 del self.buf[: nl + 1]
+                if warned:
+                    print("[resumed] sim_app responded.", flush=True)
                 return reply
-            chunk = self.sock.recv(4096)
+            try:
+                chunk = self.sock.recv(4096)
+            except socket.timeout:
+                if not self.wait_forever:
+                    raise
+                if not warned:
+                    print("[paused] Waiting for sim_app (GDB breakpoint or stall)...", flush=True)
+                    warned = True
+                continue
             if not chunk:
                 raise ConnectionError("sim_app closed connection")
             self.buf.extend(chunk)
@@ -344,7 +357,12 @@ def main() -> None:
     ap.add_argument("--ctrl-host", default="127.0.0.1")
     ap.add_argument("--ctrl-port", type=int, default=9871)
     ap.add_argument("--ticks", type=int, default=5, help="RTOS ticks (ms) per lockstep step")
-    ap.add_argument("--timeout", type=float, default=5.0, help="Lockstep TCP timeout (s)")
+    ap.add_argument(
+        "--timeout",
+        type=float,
+        default=None,
+        help="Lockstep TCP timeout in seconds (0 = wait indefinitely for GDB; default: 0 with viewer, 5 headless)",
+    )
     ap.add_argument("--viewer", choices=("none", "viser", "native"), default="none")
     ap.add_argument("--viser-port", type=int, default=8080)
     ap.add_argument("--realtime", action="store_true")
@@ -381,7 +399,8 @@ def main() -> None:
     cmd_queue: queue.Queue[tuple[socket.socket, dict]] = queue.Queue()
     ctrl_srv = CtrlServer(args.ctrl_host, args.ctrl_port, cmd_queue)
 
-    sim = LineSocket(args.host, args.port, timeout=args.timeout)
+    eff_timeout = args.timeout if args.timeout is not None else (0.0 if args.viewer != "none" else 5.0)
+    sim = LineSocket(args.host, args.port, timeout=eff_timeout, wait_forever=(eff_timeout <= 0.0))
     try:
         hello_reply = sim.request(f"H {PROTO_VERSION}")
         if hello_reply != f"OK {PROTO_VERSION}":
@@ -503,9 +522,11 @@ def main() -> None:
                 elif rem < -0.1:
                     next_wall = time.monotonic()
 
+    except KeyboardInterrupt:
+        print("\nInterrupted.", file=sys.stderr)
     except socket.timeout:
         print(
-            f"\nLockstep timeout after {args.timeout:.1f}s: sim_app stopped responding "
+            f"\nLockstep timeout after {eff_timeout:.1f}s: sim_app stopped responding "
             "(possible starving task, deadlock, configASSERT, or crash — run under gdb).",
             file=sys.stderr,
         )
