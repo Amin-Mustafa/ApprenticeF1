@@ -1,0 +1,37 @@
+# --- Build Artifacts ---
+Debug/
+Release/
+bin/
+obj/
+build/
+build_sim/
+build_sim_test/
+build_cmake/
+
+.osx.project
+*.elf
+*.hex
+*.bin
+*.map
+*.o
+*.obj
+*.su
+*.lst
+*.diff
+**/.DS_Store
+
+# --- CMSIS Library --- 
+Drivers/CMSIS/Core
+Drivers/CMSIS/Core_A
+Drivers/CMSIS/docs
+Drivers/CMSIS/DSP
+Drivers/CMSIS/NN
+Drivers/CMSIS/RTOS
+Drivers/CMSIS/RTOS2
+Drivers/CMSIS/SVD
+
+# --- etc ---
+.venv/
+
+# language settings
+.settings/language.settings.xml
