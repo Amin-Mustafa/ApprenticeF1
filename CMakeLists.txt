@@ -69,3 +69,16 @@ add_executable(sim_app
 target_include_directories(sim_app PRIVATE Sim Sim/Mocks App/Inc)
 target_link_libraries(sim_app PRIVATE app sim_proto sim_mocks freertos_posix pthread m)
 target_compile_options(sim_app PRIVATE -Wall -Wextra -g -O0)
+
+# Host unit tests (ASan + UBSan enabled by default)
+option(ENABLE_SANITIZERS "Enable ASan/UBSan on host unit tests" ON)
+enable_testing()
+
+add_executable(test_sim_proto tests/test_sim_proto.c)
+target_link_libraries(test_sim_proto PRIVATE sim_proto)
+target_compile_options(test_sim_proto PRIVATE -Wall -Wextra -Wshadow -g -O0)
+if(ENABLE_SANITIZERS)
+    target_compile_options(test_sim_proto PRIVATE -fsanitize=address,undefined)
+    target_link_options(test_sim_proto PRIVATE -fsanitize=address,undefined)
+endif()
+add_test(NAME test_sim_proto COMMAND test_sim_proto)

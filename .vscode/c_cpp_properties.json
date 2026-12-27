@@ -2,9 +2,10 @@
   "version": 4,
   "configurations": [
     {
-      "name": "Linux / WSL2 (sim)",
+      "name": "Linux (sim)",
       "includePath": [
         "${workspaceFolder}/App/Inc",
+        "${workspaceFolder}/Sim/",
         "${workspaceFolder}/Sim/Mocks",
         "${workspaceFolder}/Sim/freertos_posix",
         "${workspaceFolder}/Sim/freertos_posix/include",
