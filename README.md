@@ -52,7 +52,7 @@ pip install -r Tools/sim/requirements.txt
 git --version
 gcc --version | head -n1
 cmake --version | head -n1
-gdb --version | head -n1 # skip on Apple Silicon macOS
+gdb --version | head -n1
 python3 -c "import mujoco, viser; print('Python sim stack OK:', mujoco.__version__)"
 ```
   
