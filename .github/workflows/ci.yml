@@ -74,4 +74,6 @@ jobs:
           kill -0 "$SIM_PID"
 
       - name: Run Task 1 behavior check
-        run: python3 Tools/sim/check_task1.py --spawn
+        run: | 
+          sleep 1
+          python3 Tools/sim/check_task1.py --spawn
