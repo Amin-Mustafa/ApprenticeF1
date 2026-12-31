@@ -86,11 +86,11 @@ static void MotionTask(void* arg) {
             GPIOExt_TogglePin(LED_ACTIVE_PORT, LED_ACTIVE_PIN);
         }
 
+        
         uint32_t flags = osThreadFlagsWait(FLAG_SAFETY_RESET, osFlagsWaitAny, 0U);
         if (((flags & osFlagsError) == 0U) && ((flags & FLAG_SAFETY_RESET) != 0U)) {
             step = 0U;
-            Profiler_Init(&prof, ARM_SAFE_ANGLE, ARM_MAX_RATE_DPS);
-            Servo_SetAngle(&s_arm, ARM_SAFE_ANGLE);
+            Profiler_SetTarget(&prof, ARM_SAFE_ANGLE);
         }
 
         if (!s_safety_active) {
@@ -99,12 +99,11 @@ static void MotionTask(void* arg) {
                 step = (uint8_t)((step + 1U) % NUM_WAYPOINTS);
                 Profiler_SetTarget(&prof, k_waypoints_deg[step]);
             }
-
-            float cmd_deg = Profiler_Update(&prof, dt);
-            Servo_SetAngle(&s_arm, cmd_deg);
         }
 
-        next_tick += MOTION_PERIOD_MS;
+        float cmd_deg = Profiler_Update(&prof, dt);
+        Servo_SetAngle(&s_arm, cmd_deg);
+            next_tick += MOTION_PERIOD_MS;
         (void)osDelayUntil(next_tick);
     }
 }
